@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hobby — Azfar Nabil</title>
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="hobby" id="top">
+<main class="wrap">
+  <header class="page-head">
+    <p class="label">04 — Hobby</p>
+    <h1 class="split">What I<br><em>love doing.</em></h1>
+  </header>
+
+  <!-- ★ Your 3 hobbies. To change a picture, replace its file in assets/hobbies/ (or change the name here). -->
+  <section class="hobbies" aria-label="My hobbies">
+    <figure class="hobby reveal">
+      <div class="hobby-pic"><button type="button" class="hobby-view" data-name="Running" aria-label="Zoom in: Running"><img src="assets/hobbies/running.jpg" alt="Three runners after a night run" width="864" height="1080"><span class="gzoom" aria-hidden="true">⤢</span></button></div>
+      <figcaption><span class="label">01</span><h2>Running</h2><p class="muted">Running is my biggest passion. The moment I lace up my shoes, everything else goes quiet. Every extra kilometre pushes me to be better than yesterday, and rain or shine, I can’t wait to get back out there.</p></figcaption>
+    </figure>
+    <figure class="hobby reveal">
+      <div class="hobby-pic"><button type="button" class="hobby-view" data-name="Playing Minecraft" aria-label="Zoom in: Playing Minecraft"><img src="assets/hobbies/minecraft.jpg" alt="A house built in Minecraft" width="1280" height="678"><span class="gzoom" aria-hidden="true">⤢</span></button></div>
+      <figcaption><span class="label">02</span><h2>Playing Minecraft</h2><p class="muted">Building worlds block by block, exploring caves and trying to survive the night.</p></figcaption>
+    </figure>
+    <figure class="hobby reveal">
+      <div class="hobby-pic"><button type="button" class="hobby-view" data-name="Watching Movies" aria-label="Zoom in: Watching Movies"><img src="assets/hobbies/netflix.jpg" alt="Netflix logo" width="1024" height="768"><span class="gzoom" aria-hidden="true">⤢</span></button></div>
+      <figcaption><span class="label">03</span><h2>Watching Movies</h2><p class="muted">I love to watch movies. A good story is my favourite way to relax.</p></figcaption>
+    </figure>
+  </section>
+</main>
+
+<script src="assets/main.js"></script>
+<script src="assets/viewer.js"></script>
+<script>
+(() => {
+  /* click a picture to view it bigger, then arrow through the others */
+  const views = [...document.querySelectorAll('.hobby-view')];
+  const pics = views.map(v => ({ src: v.querySelector('img').getAttribute('src'), t: v.dataset.name }));
+  views.forEach((v, i) => v.onclick = () => PF.openViewer(pics, i, v.querySelector('img')));
+})();
+</script>
+</body>
+</html>

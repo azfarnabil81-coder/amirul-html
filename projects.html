@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achievements — Azfar Nabil</title>
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="projects" id="top">
+<main class="wrap">
+  <header class="page-head">
+    <p class="label">03 — Achievements</p>
+    <h1 class="split">My<br><em>achievements.</em></h1>
+    <p class="muted" style="max-width:48ch">Open a row for the details. Keep scrolling for the big video and the pictures, and click any picture to zoom in.</p>
+  </header>
+
+  <div class="toolbar reveal">
+    <span class="mono">All achievements <sup id="total"></sup></span>
+    <button id="sort" style="margin:0">Year ↓</button>
+  </div>
+  <div class="plist" id="list"></div>
+
+  <!-- ===== PICTURE GALLERY ===== -->
+  <section class="gal-sec" id="gallery" aria-label="Achievement video and pictures">
+    <!-- ===== BIG VIDEO: sits above the pictures. File: assets/moment-of-amirul.mp4 (see VIDEO in the script) ===== -->
+    <div class="moment reveal" id="moment">
+      <div class="gal-head">
+        <div>
+          <p class="label">Video</p>
+          <h2>The moment <em>of Amirul.</em></h2>
+        </div>
+      </div>
+      <div class="vid" id="vidBox">
+        <video id="vid" controls playsinline preload="metadata" aria-label="The moment of Amirul"></video>
+        <div class="vid-empty" id="vidEmpty" hidden>
+          <span class="vid-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 1.8v12.4L14 8z"/></svg></span>
+          <h3>The moment of Amirul</h3>
+          <p id="vidMsg">No video yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="gal-head reveal">
+      <div>
+        <p class="label">Gallery — <span id="galCount">0</span> pictures</p>
+        <h2>Pictures <em>&amp; proof.</em></h2>
+      </div>
+    </div>
+    <div class="gal" id="gal"></div>
+  </section>
+</main>
+<div class="preview" id="preview"><b></b></div>
+
+<script src="assets/main.js"></script>
+<script src="assets/viewer.js"></script>
+<script>
+(() => {
+  /* ★ Your achievements ★  (1 to 5 only: anything after the 5th is ignored)
+     Each one has one picture, named in  img:  (the files are in assets/achievements/). */
+  const MAX_ITEMS = 5;
+  const items = [
+    { t: '3rd place · Pesko Run', y: 2026, stack: 'Karnival Sukan Pesko 104 · UiTM Samarahan 1', img: 'assets/achievements/pesko-run-3rd-place.webp',
+      d: 'Amirul Irfan won 3rd place in the Pesko Run, the convocation run for UiTM’s 104th convocation.', f: ['3rd place', 'Convocation run', 'Pesko 104'] },
+    { t: '2nd place · Colour Run', y: 2026, stack: 'Colour Run', img: 'assets/achievements/colour-run-2nd-place.webp',
+      d: 'Amirul Irfan won 2nd place in the Colour Run.', f: ['2nd place', 'Medal', 'Prize hamper'] },
+    { t: 'Running, a new career', y: 2026, stack: 'Passion for running · Strava', img: 'assets/achievements/running-passion.jpg',
+      d: 'This year Amirul’s passion for running grew into his new career.', f: ['Runs tracked on Strava', 'Distances up to 21.01 km', 'From passion to career'] }
+  ].slice(0, MAX_ITEMS);
+
+  /* ★ YOUR BIG VIDEO ★  "The moment of Amirul", shown above the pictures.
+     Save the file as assets/moment-of-amirul.mp4 (MP4 / H.264 plays everywhere), or change the name here.
+     Optional: add  poster: 'assets/moment-poster.jpg'  for the picture shown before it plays. */
+  const VIDEO = { src: 'assets/moment-of-amirul.mp4', poster: 'assets/moment-poster.jpg' };
+
+  const patterns = [
+    'repeating-linear-gradient(90deg,var(--bg) 0 2px,transparent 2px 12px)',
+    'radial-gradient(var(--bg) 2px,transparent 2.6px) 0 0/14px 14px',
+    'repeating-linear-gradient(45deg,var(--bg) 0 2px,transparent 2px 10px)',
+    'conic-gradient(var(--bg) 25%,transparent 0 50%,var(--bg) 0 75%,transparent 0) 0 0/28px 28px',
+    'repeating-radial-gradient(circle at 50% 50%,var(--bg) 0 2px,transparent 2px 14px)',
+    'linear-gradient(var(--bg) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--bg) 1px,transparent 1px) 0 0/16px 16px'
+  ];
+  const $ = s => document.querySelector(s), list = $('#list'), pv = $('#preview');
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // picture titles are text, never HTML
+  const pics = items.filter(p => p.img).map(p => ({ src: p.img, t: p.t, y: p.y }));   // what the viewer pages through
+  let desc = true, openId = null;
+
+  /* ============ achievements list ============ */
+  function render() {
+    const l = items.map((p, i) => ({ ...p, i })).sort((a, b) => desc ? b.y - a.y || a.i - b.i : a.y - b.y || a.i - b.i);
+    list.innerHTML = '';
+    l.forEach((p, n) => {
+      const r = document.createElement('article'); r.className = 'prow' + (openId === p.i ? ' open' : '');
+      const box = p.img
+        ? `<div class="shot"><button class="shot-view" aria-label="Zoom in: ${esc(p.t)}"><img src="${esc(p.img)}" alt="${esc(p.t)}" loading="lazy" decoding="async"></button></div>`
+        : `<div class="pattern" style="background-image:${patterns[p.i % patterns.length]}"><b>0${p.i + 1}</b></div>`;
+      r.innerHTML = `<button class="prow-head"><span class="mono muted">0${n + 1}</span><h3>${p.t}</h3><span class="mono muted y">${p.y}</span><span class="plus">+</span></button>
+        <div class="pbody"><div><div class="pbody-in">${box}
+        <div><p>${p.d}</p><ul class="mono">${p.f.map(x => `<li>${x}</li>`).join('')}</ul><p class="mono">${p.stack}</p>
+        <div class="acts"><a class="btn solid" href="#gallery">See pictures ↓</a></div></div></div></div></div>`;
+      const head = r.querySelector('.prow-head');
+      head.onclick = () => { openId = openId === p.i ? null : p.i; list.querySelectorAll('.prow').forEach(x => x.classList.toggle('open', x === r && openId === p.i)); pv.classList.remove('on'); };
+      head.addEventListener('pointerenter', () => { pv.style.backgroundImage = patterns[p.i % patterns.length]; pv.firstChild.textContent = '0' + (p.i + 1); if (!r.classList.contains('open')) pv.classList.add('on'); });
+      head.addEventListener('pointerleave', () => pv.classList.remove('on'));
+      const view = r.querySelector('.shot-view'); if (view) view.onclick = () => PF.openViewer(pics, pics.findIndex(x => x.src === p.img), view.querySelector('img'));
+      list.append(r);
+    });
+  }
+  let x = 0, y = 0, tx = 0, ty = 0;     // floating preview follows the cursor
+  addEventListener('pointermove', e => { tx = e.clientX + 24; ty = e.clientY - 90; }, { passive: true });
+  (function loop() { x += (tx - x) * .14; y += (ty - y) * .14; pv.style.left = x + 'px'; pv.style.top = y + 'px'; requestAnimationFrame(loop); })();
+
+  /* ============ gallery ============ */
+  const gal = $('#gal');
+  /* zoom-in as each picture scrolls into view */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  $('#galCount').textContent = pics.length;
+  pics.forEach((p, n) => {
+    const f = document.createElement('figure'); f.className = 'gitem'; f.style.setProperty('--tilt', (n % 2 ? 1 : -1) * (.4 + (n % 3) * .35) + 'deg'); f.style.setProperty('--d', (n % 4) * .07 + 's');
+    f.innerHTML = `<button class="gbtn" aria-label="Zoom in: ${esc(p.t)}"><img src="${esc(p.src)}" alt="${esc(p.t)}" loading="lazy" decoding="async"><span class="gzoom" aria-hidden="true">⤢</span></button>
+      <figcaption><b>${esc(p.t)}</b><span class="mono">${esc(p.y)}</span></figcaption>`;
+    f.querySelector('.gbtn').onclick = () => PF.openViewer(pics, n, f.querySelector('img'));
+    gal.append(f); io.observe(f);
+  });
+  /* pictures grow slightly as they approach the middle of the screen */
+  let ticking = false;
+  function zoomScroll() {
+    ticking = false; if (PF.reduce) return;
+    const mid = innerHeight / 2;
+    gal.querySelectorAll('.gitem').forEach(f => {
+      const r = f.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100) return;
+      const d = Math.min(1, Math.abs(r.top + r.height / 2 - mid) / (innerHeight * .75));
+      f.style.setProperty('--zs', (1 + (1 - d) * .1).toFixed(3));
+    });
+  }
+  const tick = () => { if (!ticking) { ticking = true; requestAnimationFrame(zoomScroll); } };
+  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick);
+  zoomScroll();
+
+  /* ============ big video ============ */
+  const vid = $('#vid');
+  vid.addEventListener('error', () => { vid.hidden = true; $('#vidEmpty').hidden = false; $('#vidBox').classList.remove('tall'); });   // file missing: show the card
+  vid.addEventListener('loadedmetadata', () => $('#vidBox').classList.toggle('tall', vid.videoHeight > vid.videoWidth));   // phone (upright) video: narrow, tall box
+  vid.addEventListener('play', () => { const p = document.getElementById('pPause'); if (p && !p.disabled) p.click(); });   // pause the background song while the video plays
+  if (VIDEO.poster) vid.poster = VIDEO.poster;
+  vid.src = VIDEO.src;
+
+  /* ============ sort ============ */
+  $('#sort').onclick = e => { desc = !desc; e.target.textContent = desc ? 'Year ↓' : 'Year ↑'; render(); };
+  $('#total').textContent = items.length;
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About — Amirul Irfan</title>
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="about" id="top">
+<main class="wrap">
+  <header class="page-head">
+    <p class="label">02 — About</p>
+    <h1 class="split">Hello,<br><em>I'm Meghol.</em></h1>
+  </header>
+
+  <section class="about-grid">
+    <figure class="portrait reveal">
+      <div class="frame"><img id="portrait" alt="Portrait of Azfar"><span class="mono" id="noPhoto">No photo yet.</span></div>
+      <figcaption class="mono">Hover for colour.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p class="big reveal">I'm a final-semester Information Management student at <span data-p="school"></span>. I specialise in managing digital records, digital archiving, knowledge management, turning data into clear information and designing information systems, all in ways that feel simple and a little bit alive.</p>
+      <p class="reveal">Sometimes Spider-Man has to do the hard thing, even if it breaks Peter Parker's heart.</p>
+      <p class="reveal">ator dikpun dekat <span class="mono">about.html</span>.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head reveal"><h2>Education</h2><span class="label">Click a row</span></div>
+    <div id="xp"></div>
+  </section>
+</main>
+
+<script src="assets/main.js"></script>
+<script>
+(() => {
+  /* ★ Your education, newest first: [years, level, school, short description] ★ */
+  const items = [
+    ['2024 — 2026', 'Diploma in Information Management', 'UiTM Kampus Samarahan 1', 'Learning to manage digital records and archives, organise knowledge, turn data into clear information and design information systems.'],
+    ['2019 — 2023', 'Secondary school', 'SMK Methodist Sibu', 'My secondary school years, where I grew up a lot and got ready for the next step.'],
+    ['2017 — 2018', 'Primary school', 'SK St Mary', 'I transferred here and finished my primary school years.'],
+    ['2013 — 2016', 'Primary school', 'SJK (C) Guang Ann', 'Where my school journey began, with my first years of primary school.']
+  ];
+  const xp = document.getElementById('xp');
+  items.forEach(([y, t, o, d]) => {
+    const r = document.createElement('div'); r.className = 'xrow reveal';
+    r.innerHTML = `<button><span class="mono muted y">${y}</span><span><h3>${t}</h3><span class="muted">${o}</span></span><span class="plus">+</span></button><div class="xbody"><div><p>${d}</p></div></div>`;
+    r.querySelector('button').onclick = () => r.classList.toggle('open');
+    xp.append(r);
+  });
+  PF.reveal();
+
+  const src = PF.getPhoto();
+  if (src) { const im = document.getElementById('portrait'); im.src = src; im.classList.add('on'); document.getElementById('noPhoto').style.display = 'none'; }
+})();
+</script>
+</body>
+</html>

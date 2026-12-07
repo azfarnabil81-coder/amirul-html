@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mierul — Portfolio</title>
+<meta name="description" content="Portfolio of Azfar Nabil bin Shahfian.">
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="home" id="top">
+<main>
+  <!-- Spider-Man reveal: hover the photo. Uses assets/portrait.png + assets/portrait-spiderman.png (see assets/spidey.js) -->
+  <section class="spidey wrap" aria-label="About me">
+    <div class="spidey-grid">
+      <div class="spidey-copy reveal">
+        <p class="label">About me</p>
+        <p class="hi">Hi, This is</p>
+        <h2><span class="acc" data-p="short"></span></h2>
+        <a class="btn solid" href="about.html">More about me</a>
+      </div>
+
+      <div class="sp-wrap reveal">
+        <div class="sp-stage" id="spStage" data-cursor="thwip" role="img" aria-label="Portrait. Move your pointer over it to reveal the Spider-Man version.">
+          <img class="sp-base" alt="" draggable="false">
+          <div class="sp-alt"></div>
+          <p class="sp-empty mono" id="spEmpty" hidden>Add your photo below</p>
+        </div>
+        <div class="sp-ui">
+          <input type="file" id="spFileBase" accept="image/*" hidden>
+          <input type="file" id="spFileAlt" accept="image/*" hidden>
+          <button id="spUpBase">Upload photo</button>
+          <button id="spUpAlt">Upload Spider-Man version</button>
+          <button id="spReset" hidden>Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rows" aria-label="Pages">
+    <a href="about.html" class="reveal"><small>01</small><span>About</span><span class="arrow">→</span></a>
+    <a href="projects.html" class="reveal"><small>02</small><span>Achievements</span><span class="arrow">→</span></a>
+    <a href="hobby.html" class="reveal"><small>03</small><span>Hobby</span><span class="arrow">→</span></a>
+    <a href="thoughts.html" class="reveal"><small>04</small><span>Thoughts</span><span class="arrow">→</span></a>
+  </section>
+</main>
+
+<script src="assets/main.js"></script>
+<script src="assets/spidey.js"></script></body>
+</html>

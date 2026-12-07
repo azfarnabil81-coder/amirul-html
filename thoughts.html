@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thoughts — Amierul Irfan</title>
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}
+/* opened from the QR code → phone view with only the comment box */
+if(/[?&]add(=|&|$)/.test(location.search))document.documentElement.classList.add('submit');</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="thoughts" id="top">
+
+<!-- ============ BOARD: QR code + everyone's thoughts ============ -->
+<main class="wrap" id="viewBoard">
+  <header class="page-head">
+    <p class="label">05 — Thoughts</p>
+    <h1 class="split">What they<br><em>think.</em></h1>
+  </header>
+
+  <section class="qr-sec">
+    <div class="qr-card" id="qr" role="img" aria-label="QR code that opens the thoughts form"></div>
+    <div class="qr-copy">
+      <h2>Scan &amp; say what you<br>think of <span data-p="name"></span></h2>
+      <p class="muted">Point your phone camera at the code, then type your thought or draw a doodle. It shows up below, anonymously.</p>
+      <p class="mono qr-url" id="qrUrl"></p>
+      <p class="mono qr-warn" id="qrWarn" hidden></p>
+      <a class="btn" id="openHere" href="thoughts.html?add=1">Write or doodle on this device →</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Thoughts</h2><span class="label" id="count">0 so far</span></div>
+    <div class="th-list" id="list" aria-live="polite"></div>
+  </section>
+</main>
+
+<!-- ============ PHONE: just a comment box ============ -->
+<main class="send" id="viewSend">
+  <form id="form" novalidate>
+    <p class="label">Anonymous</p>
+    <h1>Your thoughts on <em data-p="name"></em></h1>
+    <div class="modes mono" role="group" aria-label="Write or doodle">
+      <button type="button" class="on" data-mode="text" aria-pressed="true">Write</button>
+      <button type="button" data-mode="doodle" aria-pressed="false">Doodle</button>
+    </div>
+    <textarea id="text" maxlength="280" rows="5" enterkeyhint="send" placeholder="Type your thoughts…" aria-label="Your thoughts"></textarea>
+    <div class="pad" id="pad" hidden>
+      <canvas id="doodle" width="600" height="450" aria-label="Drawing area"></canvas>
+      <span class="ph mono">Draw here</span>
+    </div>
+    <div class="row">
+      <span class="mono muted" id="left">280</span>
+      <button class="mono muted" id="clear" type="button" hidden>Clear drawing</button>
+      <button class="btn solid" id="send" type="submit">Send →</button>
+    </div>
+    <p class="mono muted" id="err" role="alert"></p>
+  </form>
+  <div class="done">
+    <span class="tick">✓</span>
+    <h1>Sent.</h1>
+    <p class="muted">It's on the board now. Nobody knows it was you.</p>
+    <button class="btn" id="again" type="button">Send another</button>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="assets/main.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), P = PF.PROFILE;
+  const MAX = 280, COOLDOWN = 15000, POLL = 4000;
+  const MAX_DOODLE = 200000;   // biggest doodle that can be sent
+  // the only picture addresses the board will show: a PNG data link
+  const DOODLE_SRC = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/;
+  const db = (P.thoughtsDb || '').replace(/\/+$/, '');
+  const LOCAL = 'pf_thoughts_local', LAST = 'pf_thoughts_last';
+  const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  /* ---------- storage: a Firebase Realtime Database (an HTML-only site cannot save anything by itself) ---------- */
+  async function list() {
+    if (!db) return [];
+    const r = await fetch(`${db}/thoughts.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=200`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('db');
+    const o = await r.json() || {};
+    return Object.entries(o).map(([id, v]) => ({ id, t: v.t, d: v.d, ts: v.ts })).sort((a, b) => b.ts - a.ts);
+  }
+  async function add(item) {            // item is {text} or {doodle}
+    // no shared storage: saying "Sent" here would be a lie, nobody else could ever see it
+    if (!db) throw new Error('Not connected to a database yet, so this was NOT sent. The site owner needs to set thoughtsDb in assets/main.js');
+    const r = await fetch(`${db}/thoughts.json`, { method: 'POST', body: JSON.stringify({ ...(item.doodle ? { d: item.doodle } : { t: item.text }), ts: { '.sv': 'timestamp' } }) });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'The database refused it. Check its rules allow adding thoughts' : 'Could not save (' + r.status + '). Try again');
+  }
+
+  /* ---------- PHONE VIEW ---------- */
+  if (document.documentElement.classList.contains('submit')) {
+    const ta = $('#text'), err = $('#err'), btn = $('#send'), box = $('#viewSend');
+    const count = () => { $('#left').textContent = MAX - ta.value.length; };
+    ta.addEventListener('input', count);
+    // Enter sends, Shift+Enter makes a new line
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#form').requestSubmit(); } });
+
+    /* doodle pad: dark ink on white paper, so it looks the same on every colour theme */
+    const pad = $('#pad'), cv = $('#doodle'), g = cv.getContext('2d'), clear = $('#clear');
+    let doodling = false, finger = null, lx = 0, ly = 0;
+    const wipe = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); pad.classList.remove('dirty'); };
+    const pos = e => [e.offsetX * cv.width / cv.clientWidth, e.offsetY * cv.height / cv.clientHeight];
+    const line = (x, y) => {
+      g.strokeStyle = '#14141a'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); lx = x; ly = y;
+    };
+    wipe();
+    cv.addEventListener('pointerdown', e => {
+      if (finger !== null) return;
+      finger = e.pointerId; [lx, ly] = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      pad.classList.add('dirty'); err.textContent = ''; line(lx + .1, ly);          // a tap leaves a dot
+    });
+    cv.addEventListener('pointermove', e => { if (e.pointerId === finger) line(...pos(e)); });
+    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, e => { if (e.pointerId === finger) finger = null; }));
+    clear.onclick = wipe;
+    box.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
+      doodling = b.dataset.mode === 'doodle';
+      box.querySelectorAll('.modes button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      ta.hidden = $('#left').hidden = doodling; pad.hidden = clear.hidden = !doodling; err.textContent = '';
+    });
+
+    $('#form').addEventListener('submit', async e => {
+      e.preventDefault(); err.textContent = '';
+      let item;
+      if (doodling) {
+        if (!pad.classList.contains('dirty')) { err.textContent = 'Draw something first'; return; }
+        const doodle = cv.toDataURL('image/png');
+        if (doodle.length > MAX_DOODLE) { err.textContent = 'That drawing is too detailed to send. Clear it and try a simpler one'; return; }
+        item = { doodle };
+      } else {
+        const text = ta.value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        if (!text) { err.textContent = 'Write something first'; ta.focus(); return; }
+        item = { text };
+      }
+      const wait = COOLDOWN - (Date.now() - jget(LAST, 0));
+      if (wait > 0) { err.textContent = `Wait ${Math.ceil(wait / 1000)}s before sending another`; return; }
+      btn.disabled = true;
+      try {
+        await add(item); jset(LAST, Date.now());
+        if (item.doodle) wipe(); else { ta.value = ''; count(); }                  // keeps the other tab's unsent work
+        box.classList.add('sent');
+      }
+      catch (x) { err.textContent = x.message || 'Could not save. Try again'; }
+      btn.disabled = false;
+    });
+    $('#again').onclick = () => { box.classList.remove('sent'); if (!doodling) ta.focus(); };
+    return;
+  }
+
+  /* ---------- BOARD VIEW ---------- */
+  const listEl = $('#list'), seen = new Set();
+  let first = true;
+
+  const ago = ts => {
+    const s = Math.max(0, (Date.now() - ts) / 1000);
+    if (s < 45) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' d ago';
+  };
+  function card(it, fresh) {
+    const el = document.createElement('article'); el.className = 'th' + (fresh ? ' fresh' : ''); el.dataset.ts = it.ts; el.dataset.id = it.id;
+    el.innerHTML = '<div class="th-top"><span class="th-who"><span class="th-av">?</span>Anonymous</span><span class="th-when mono"></span></div><p></p>';
+    if (typeof it.d === 'string' && DOODLE_SRC.test(it.d)) {
+      const im = document.createElement('img'); im.className = 'th-doodle'; im.alt = 'Anonymous doodle'; im.width = 600; im.height = 450; im.src = it.d;
+      el.querySelector('p').replaceWith(im);
+    } else el.querySelector('p').textContent = it.t || '';   // textContent: comments can never inject HTML
+    el.querySelector('.th-when').textContent = ago(it.ts);
+    if (fresh) setTimeout(() => el.classList.remove('fresh'), 4500);
+    return el;
+  }
+  async function refresh() {
+    let items; try { items = await list(); } catch (e) { return; }
+    $('#count').textContent = items.length + (items.length === 1 ? ' thought' : ' thoughts');
+    // thoughts that were deleted (here or anywhere else) disappear from the board too
+    const live = new Set(items.map(i => String(i.id)));
+    listEl.querySelectorAll('.th').forEach(el => { if (!live.has(el.dataset.id)) { seen.delete(el.dataset.id); el.remove(); } });
+    if (!items.length) { listEl.innerHTML = '<p class="th-empty big">' + (db ? 'Nothing yet. Be the first to scan.' : 'Thoughts are not switched on yet.') + '</p>'; return; }
+    listEl.querySelector('.th-empty')?.remove();
+    const fresh = items.filter(i => !seen.has(String(i.id)));
+    // newest first: insert the new ones at the top
+    fresh.slice().reverse().forEach(it => { seen.add(String(it.id)); listEl.prepend(card(it, !first)); });
+    listEl.querySelectorAll('.th').forEach(el => { el.querySelector('.th-when').textContent = ago(+el.dataset.ts); });
+    if (!first && fresh.length) PF.toast('New thought');
+    first = false;
+  }
+  refresh(); setInterval(() => { if (!document.hidden) refresh(); }, POLL);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  /* ---------- QR code for the current link ---------- */
+  function shareUrl() {
+    const u = new URL(location.href); u.search = ''; u.hash = '';
+    let warn = '';
+    if (!/^https?:$/.test(u.protocol)) warn = 'This page is opened from a file. Publish the site online so a phone can open the link.';
+    else if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) warn = 'localhost only works on this computer. Publish the site online so phones can open the link.';
+    u.searchParams.set('add', '1');
+    return { url: u.href, warn };
+  }
+  (() => {
+    const { url, warn } = shareUrl(), card = $('#qr');
+    $('#qrUrl').textContent = url;
+    if (warn) { $('#qrWarn').textContent = warn; $('#qrWarn').hidden = false; }
+    if (!db) {
+      $('#qrWarn').textContent = 'No database connected, so thoughts cannot be saved yet. Set thoughtsDb in assets/main.js to a Firebase Realtime Database address.'; $('#qrWarn').hidden = false;
+    }
+    try {
+      const q = qrcode(0, 'M'); q.addData(url); q.make();
+      const n = q.getModuleCount(); let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+      card.innerHTML = `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}" fill="#000"/></svg>`;
+    } catch (e) { card.innerHTML = '<div class="qr-off">QR code could not load.<br>Use the link instead.</div>'; }
+    $('#openHere').href = url;
+  })();
+})();
+</script>
+</body>
+</html>
