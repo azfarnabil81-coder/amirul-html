@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gallery — Amirul Irfan</title>
+<script>try{var t=JSON.parse(localStorage.getItem('pf_theme'))||'light';document.documentElement.dataset.theme=t;var k=JSON.parse(localStorage.getItem('pf_skin'))||'spidey',d=document.documentElement;d.dataset.skin=k;if(k==='custom'){d.style.setProperty('--accent',JSON.parse(localStorage.getItem('pf_accent')));d.style.setProperty('--on-accent',JSON.parse(localStorage.getItem('pf_on')))}}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="enter" data-page="gallery" id="top">
+<main class="wrap">
+  <header class="page-head">
+    <p class="label">04 — Gallery</p>
+    <h1 class="split">Pictures<br><em>&amp; proof.</em></h1>
+    <p class="muted" style="max-width:48ch">Play the video, then scroll for the pictures. Click any picture to zoom in.</p>
+  </header>
+
+  <!-- ===== VIDEO: sits above the pictures. File: assets/gallery-video.mp4 (see VIDEO in the script) ===== -->
+  <section class="moment reveal" aria-label="Video">
+    <div class="vid tall" id="vidBox" style="--ratio:.8">
+      <video id="vid" controls playsinline preload="metadata" aria-label="Gallery video"></video>
+      <div class="vid-empty" id="vidEmpty" hidden>
+        <span class="vid-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 1.8v12.4L14 8z"/></svg></span>
+        <p>No video yet.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Pictures">
+    <div class="gal-head reveal"><p class="label">Gallery — <span id="galCount">0</span> pictures</p></div>
+    <div class="gal" id="gal"></div>
+  </section>
+</main>
+
+<script src="assets/main.js"></script>
+<script src="assets/viewer.js"></script>
+<script src="assets/achievements.js"></script>
+<script>
+(() => {
+  /* ★ Your pictures ★  [file name in assets/gallery/, caption, width, height]
+     They are shown after the achievement pictures, in this order. */
+  const PHOTOS = [
+    ['class-selfie.webp', 'Class selfie', 1080, 810],
+    ['night-hangout.webp', 'Night hangout', 1080, 810],
+    ['jersey-selfie.webp', 'Jersey selfie', 810, 1080],
+    ['nap-break.webp', 'Nap break', 810, 1080],
+    ['handover.webp', 'Handover', 1080, 607],
+    ['after-the-splash.webp', 'After the splash', 810, 1080],
+    ['chill-time.webp', 'Chill time', 810, 1080],
+    ['shades-on.webp', 'Shades on', 810, 1080],
+    ['bus-ride.webp', 'Bus ride', 883, 1080]
+  ];
+
+  /* ★ YOUR VIDEO ★  Save the file as assets/gallery-video.mp4 (MP4 / H.264 plays everywhere), or change the name here. */
+  const VIDEO = { src: 'assets/gallery-video.mp4', poster: 'assets/gallery-poster.jpg' };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // picture titles are text, never HTML
+
+  /* ============ pictures ============ */
+  const gal = $('#gal');
+  /* zoom-in as each picture scrolls into view */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  function renderGal() {
+    const proof = ACHIEVEMENTS.filter(a => a.img).map(a => ({ src: a.img, t: a.t, y: a.y }));
+    const pics = proof.concat(PHOTOS.map(([file, t, w, h]) => ({ src: 'assets/gallery/' + file, t, w, h })));
+    $('#galCount').textContent = pics.length;
+    gal.innerHTML = '';
+    pics.forEach((p, n) => {
+      const f = document.createElement('figure'); f.className = 'gitem'; f.style.setProperty('--tilt', (n % 2 ? 1 : -1) * (.4 + (n % 3) * .35) + 'deg'); f.style.setProperty('--d', (n % 4) * .07 + 's');
+      f.innerHTML = `<button class="gbtn" aria-label="Zoom in: ${esc(p.t)}"><img src="${esc(p.src)}" alt="${esc(p.t)}" loading="lazy" decoding="async" ${p.w ? `style="aspect-ratio:${+p.w}/${+p.h}"` : ''}><span class="gzoom" aria-hidden="true">⤢</span></button>
+        <figcaption><b>${esc(p.t)}</b>${p.y ? `<span class="mono">${esc(p.y)}</span>` : ''}</figcaption>`;
+      f.querySelector('.gbtn').onclick = () => PF.openViewer(pics, n, f.querySelector('img'));
+      gal.append(f); io.observe(f);
+    });
+    zoomScroll();
+  }
+  /* pictures grow slightly as they approach the middle of the screen */
+  let ticking = false;
+  function zoomScroll() {
+    ticking = false; if (PF.reduce) return;
+    const mid = innerHeight / 2;
+    gal.querySelectorAll('.gitem').forEach(f => {
+      const r = f.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100) return;
+      const d = Math.min(1, Math.abs(r.top + r.height / 2 - mid) / (innerHeight * .75));
+      f.style.setProperty('--zs', (1 + (1 - d) * .1).toFixed(3));
+    });
+  }
+  const tick = () => { if (!ticking) { ticking = true; requestAnimationFrame(zoomScroll); } };
+  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick);
+
+  /* ============ video ============ */
+  const vid = $('#vid'), vidBox = $('#vidBox'), vidEmpty = $('#vidEmpty');
+  vid.addEventListener('error', () => { vid.hidden = true; vidEmpty.hidden = false; vidBox.classList.remove('tall'); });   // file missing: show the card
+  vid.addEventListener('loadedmetadata', () => {                       // upright (phone) video: narrow box in the video's own shape
+    vidBox.classList.toggle('tall', vid.videoHeight > vid.videoWidth);
+    vidBox.style.setProperty('--ratio', vid.videoWidth / vid.videoHeight);
+  });
+  vid.addEventListener('play', () => { const p = document.getElementById('pPause'); if (p && !p.disabled) p.click(); });   // pause the background song while the video plays
+  if (VIDEO.poster) vid.poster = VIDEO.poster;
+  vid.src = VIDEO.src;
+
+  renderGal();
+})();
+</script>
+</body>
+</html>

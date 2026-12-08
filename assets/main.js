@@ -25,6 +25,7 @@ const PAGES = [
   { file: 'index.html',    key: 'home',     label: 'Home' },
   { file: 'about.html',    key: 'about',    label: 'About' },
   { file: 'projects.html', key: 'projects', label: 'Achievements' },
+  { file: 'gallery.html',   key: 'gallery',  label: 'Gallery' },
   { file: 'hobby.html',    key: 'hobby',    label: 'Hobby' },
   { file: 'thoughts.html', key: 'thoughts', label: 'Thoughts' }
 ];
