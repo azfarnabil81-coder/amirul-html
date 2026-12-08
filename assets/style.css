@@ -193,6 +193,11 @@ body.leaving .curtain{animation:curtainIn .5s cubic-bezier(.7,0,.2,1) both}
 .rows small{font:400 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;opacity:.6}
 .rows .arrow{font:400 1.4rem/1 var(--sans);transition:transform .4s var(--ease)}
 .rows a:hover .arrow{transform:translateX(8px)}
+/* contact page: the same big rows as the home page, with smaller text so long addresses fit */
+.rows.contacts{padding-bottom:clamp(60px,9vw,120px)}
+.rows.contacts a{grid-template-columns:clamp(86px,11vw,150px) minmax(0,1fr) auto;padding-inline:clamp(10px,2vw,22px);font-size:clamp(1.4rem,4.2vw,3.2rem);line-height:1.15;overflow-wrap:anywhere}
+.rows.contacts a:hover{padding-left:clamp(24px,4vw,46px)}
+@media (max-width:620px){.rows.contacts a{grid-template-columns:minmax(0,1fr) auto;row-gap:10px}.rows.contacts small{grid-column:1/-1}}
 
 /* ==========================================================
    PAGE HEADERS / ABOUT
@@ -512,7 +517,9 @@ html:not(.submit) #viewSend,html.submit #viewBoard{display:none}
   .hobbies{grid-template-columns:1fr;max-width:460px}
   .xbody p{margin-left:0}
 }
-@media (max-width:1100px){.nav-brand{display:none}}
+@media (max-width:1180px){.nav-brand{display:none}}
+/* seven menu items: drop the numbers on narrower screens so the menu is never cut off */
+@media (max-width:960px){.nav a i{display:none}.nav-links{max-width:100%;overflow-x:auto;scrollbar-width:none}.nav-links a,.nav-links button{padding:10px 11px;white-space:nowrap}}
 @media (max-width:620px){
   .nav{padding-inline:10px}
   .nav-links{gap:0;padding:4px;max-width:100%}

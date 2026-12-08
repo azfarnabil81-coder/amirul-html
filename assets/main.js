@@ -27,7 +27,8 @@ const PAGES = [
   { file: 'projects.html', key: 'projects', label: 'Achievements' },
   { file: 'gallery.html',   key: 'gallery',  label: 'Gallery' },
   { file: 'hobby.html',    key: 'hobby',    label: 'Hobby' },
-  { file: 'thoughts.html', key: 'thoughts', label: 'Thoughts' }
+  { file: 'thoughts.html', key: 'thoughts', label: 'Thoughts' },
+  { file: 'contact.html',   key: 'contact',  label: 'Contact' }
 ];
 
 (() => {
